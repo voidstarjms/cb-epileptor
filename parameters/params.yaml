@@ -1,9 +1,9 @@
 # --- Simulation Control ---
-SIM_DURATION: "40*second"
+SIM_DURATION: "10*second"
 NUM_CELLS: 10
 TAU_CLOCK: "1*msecond"
 DT_SCALING: 20
-TRANSIENT: 10
+TRANSIENT: 20
 # StateMonitor recording interval when running with --low-res
 DOWNSAMPLE_INTERVAL: "1*msecond"
 
@@ -75,6 +75,7 @@ ALPHA_W: 0.5
 BETA_CA: 1
 GAMMA_CA: 0
 CBD_AMOUNT: 0
+PICROTOXIN_FACTOR: 1
 
 # -- CB receptor prevalence ---
 EXC_CB_PREVALENCE : 1

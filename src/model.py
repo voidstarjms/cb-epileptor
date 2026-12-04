@@ -194,7 +194,8 @@ def run_sim(filepaths: Any, params_dict: Dict[str, Any], cb_on: bool = True,
         'gamma_ca': params_dict['GAMMA_CA'],
         'cbd': params_dict['CBD_AMOUNT'],
         'exc_cb_preval' : params_dict['EXC_CB_PREVALENCE'],
-        'inh_cb_preval' : params_dict['INH_CB_PREVALENCE']
+        'inh_cb_preval' : params_dict['INH_CB_PREVALENCE'],
+        'picro' : params_dict['PICROTOXIN_FACTOR']
     }
 
     syn_input_scale = 1/pop1_namespace['sigma_1']
@@ -203,10 +204,9 @@ def run_sim(filepaths: Any, params_dict: Dict[str, Any], cb_on: bool = True,
         du/dt = (alpha * T * (1 - u) - beta * u) : 1 (clock-driven)
         T = Tmax / (1 + exp(-(x_pre * syn_input_scale * mvolt - Vt) / Kp)) : mM
 
-        effCa = cb_preval * (1 - alpha_w * cbd) * Ca : 1
-        plasticity = 1 - A_ltd * int(effCa > theta_ltd_start) * int(effCa < theta_ltd_end) + A_ltp * int(effCa > theta_ltp_start) : 1
+        plasticity = 1 - A_ltd * int(Ca > theta_ltd_start) * int(Ca < theta_ltd_end) + A_ltp * int(Ca > theta_ltp_start) : 1
         dWpre/dt = (plasticity - Wpre) / tau_wpre : 1 (clock-driven)
-        dCa/dt = (1 - Ca) * (sigma_Ca - (beta_ca - gamma_ca * cbd) * Ca) / tau_ca : 1 (clock-driven)
+        dCa/dt = (cb_preval * alpha_w * sigma_Ca - gamma_ca * Ca) / tau_ca : 1 (clock-driven)
         sigma_Ca = 1 / (1 + exp(-(x_post + ca_sigmoid_shift) / ca_sigmoid_slope)) : 1
 
         E : volt
@@ -217,18 +217,31 @@ def run_sim(filepaths: Any, params_dict: Dict[str, Any], cb_on: bool = True,
 
     wpre_term = 'Wpre' if cb_on else '1'
 
+    # Excitatory synapses
     # S1_to_1: pre=Pop1, post=Pop1
-    intra_syn_eqs = f'''
+    exc_intra_syn_eqs = f'''
     I_syn_intra_post = (-timed_G_intra(t) * u * (x_post * syn_input_scale * mvolt - E)) * {wpre_term} : amp (summed)
     ''' + syn_eqs_pre
 
     # S1_to_2: pre=Pop1, post=Pop2
-    inter_syn_eqs = f'''
+    exc_inter_syn_eqs = f'''
     I_syn_inter_post = (-timed_G_inter(t) * u * (x_post * syn_input_scale * mvolt - E)) * {wpre_term} : amp (summed)
     ''' + syn_eqs_pre
 
+    # Inhibitory synapses
+    # Respond to picrotoxin administration
+    # S1_to_1: pre=Pop1, post=Pop1
+    inh_intra_syn_eqs = f'''
+    I_syn_intra_post = (-timed_G_intra(t) * picro * u * (x_post * syn_input_scale * mvolt - E)) * {wpre_term} : amp (summed)
+    ''' + syn_eqs_pre
+
+    # S1_to_2: pre=Pop1, post=Pop2
+    inh_inter_syn_eqs = f'''
+    I_syn_inter_post = (-timed_G_inter(t) * picro * u * (x_post * syn_input_scale * mvolt - E)) * {wpre_term} : amp (summed)
+    ''' + syn_eqs_pre
+
     # Exc-to-Exc synapses
-    S1_to_1 = Synapses(N1, N1, intra_syn_eqs, method='euler', namespace=syn_namespace)
+    S1_to_1 = Synapses(N1, N1, exc_intra_syn_eqs, method='euler', namespace=syn_namespace)
     S1_to_1.connect(p=syn_namespace['pct_connect'])
     S1_to_1.E = syn_namespace['E_exc']
     S1_to_1.alpha = syn_namespace['alpha_exc']
@@ -238,7 +251,7 @@ def run_sim(filepaths: Any, params_dict: Dict[str, Any], cb_on: bool = True,
     S1_to_1.cb_preval = syn_namespace['exc_cb_preval']
 
     # Exc-to-Inh synapses
-    S1_to_2 = Synapses(N1, N2, inter_syn_eqs, method='euler', namespace=syn_namespace)
+    S1_to_2 = Synapses(N1, N2, exc_inter_syn_eqs, method='euler', namespace=syn_namespace)
     S1_to_2.connect(p=syn_namespace['pct_connect'])
     # Pass HR's z_bar into ML so pop2's eqs can read it.
     S1_to_2.run_regularly('z_bar_post = z_bar_pre', dt=defaultclock.dt)
@@ -250,7 +263,7 @@ def run_sim(filepaths: Any, params_dict: Dict[str, Any], cb_on: bool = True,
     S1_to_2.cb_preval = syn_namespace['exc_cb_preval']
 
     # Inh-to-Inh synapses
-    S2_to_2 = Synapses(N2, N2, intra_syn_eqs, method='euler', namespace=syn_namespace)
+    S2_to_2 = Synapses(N2, N2, inh_intra_syn_eqs, method='euler', namespace=syn_namespace)
     S2_to_2.connect(p=syn_namespace['pct_connect'])
     S2_to_2.E = syn_namespace['E_inh']
     S2_to_2.alpha = syn_namespace['alpha_inh']
@@ -260,7 +273,7 @@ def run_sim(filepaths: Any, params_dict: Dict[str, Any], cb_on: bool = True,
     S2_to_2.cb_preval = syn_namespace['inh_cb_preval']
 
     # Inh-to-Exc
-    S2_to_1 = Synapses(N2, N1, inter_syn_eqs, method='euler', namespace=syn_namespace)
+    S2_to_1 = Synapses(N2, N1, inh_inter_syn_eqs, method='euler', namespace=syn_namespace)
     S2_to_1.connect(p=syn_namespace['pct_connect'])
     # Pass ML's x_bar into HR as x2_bar so pop1's dz/dt can read it.
     S2_to_1.run_regularly('x2_bar_post = x_bar_pre', dt=defaultclock.dt)
