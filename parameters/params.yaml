@@ -1,9 +1,9 @@
 # --- Simulation Control ---
-SIM_DURATION: "40*second"
+SIM_DURATION: "10*second"
 NUM_CELLS: 10
 TAU_CLOCK: "1*msecond"
 DT_SCALING: 20
-TRANSIENT: 10
+TRANSIENT: 20
 # StateMonitor recording interval when running with --low-res
 DOWNSAMPLE_INTERVAL: "1*msecond"
 
@@ -71,6 +71,8 @@ A_LTD: 0.5
 A_LTP: 2
 TAU_WPRE: "5*second"
 TAU_CA: "200*msecond"
+
+PICROTOXIN_FACTOR: 1
 CBD_ON: 0  # 0 = no CBD, 1 = CBD; picks which Ca rates below are used
 CA_RISE_NO_CBD: 1
 CA_RISE_CBD: "1 * 0.5"  # baseline × CB1R factor (CBD blocks CB1R)
