@@ -71,10 +71,11 @@ A_LTD: 0.5
 A_LTP: 2
 TAU_WPRE: "5*second"
 TAU_CA: "200*msecond"
-ALPHA_W: 0.5
-BETA_CA: 1
-GAMMA_CA: 0
-CBD_AMOUNT: 0
+CBD_ON: 0  # 0 = no CBD, 1 = CBD; picks which Ca rates below are used
+CA_RISE_NO_CBD: 1
+CA_RISE_CBD: "1 * 0.5"  # baseline × CB1R factor (CBD blocks CB1R)
+CA_DECAY_NO_CBD: 1
+CA_DECAY_CBD: "1 * 1"  # baseline × FAAH factor (CBD inhibits FAAH)
 
 # -- CB receptor prevalence ---
 EXC_CB_PREVALENCE : 1

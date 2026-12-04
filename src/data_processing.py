@@ -109,11 +109,6 @@ def pack_data(params_dict: Dict, M_N1: Any, M_N2: Any,
     M_N1.__del__()
     M_N2.__del__()
 
-    # CB1 receptors sit on the presynaptic terminal, so the prevalence used is
-    # the presynaptic population's: S1_* synapses start in the exc pop, S2_* in the inh pop.
-    eff_Ca = lambda Ca, presyn_is_inh : \
-        (params_dict['INH_CB_PREVALENCE'] if presyn_is_inh else params_dict['EXC_CB_PREVALENCE']) * \
-        (1 - params_dict['ALPHA_W'] * params_dict['CBD_AMOUNT'] if cb_on else 1) * Ca
     p = lambda Ca : (1
         - params_dict['A_LTD'] * np.where(Ca > params_dict['THETA_LTD_START'], 1, 0)
         * np.where(Ca < params_dict['THETA_LTD_END'], 1, 0)
@@ -126,7 +121,7 @@ def pack_data(params_dict: Dict, M_N1: Any, M_N2: Any,
                 'S1_1_wpre': np.mean(np.asarray(M_S1_1.Wpre), axis=0),
                 'S1_1_u':    np.mean(np.asarray(M_S1_1.u), axis=0),
                 'S1_1_Ca':   np.mean(np.asarray(M_S1_1.Ca), axis=0),
-                'S1_1_plasticity':  np.mean(p(eff_Ca(np.asarray(M_S1_1.Ca), presyn_is_inh=False)), axis=0)
+                'S1_1_plasticity':  np.mean(p(np.asarray(M_S1_1.Ca)), axis=0)
             })
             M_S1_1.__del__()
         # e->i (HR->ML)
@@ -135,7 +130,7 @@ def pack_data(params_dict: Dict, M_N1: Any, M_N2: Any,
                 'S1_2_wpre': np.mean(np.asarray(M_S1_2.Wpre), axis=0),
                 'S1_2_u':    np.mean(np.asarray(M_S1_2.u), axis=0),
                 'S1_2_Ca':   np.mean(np.asarray(M_S1_2.Ca), axis=0),
-                'S1_2_plasticity':  np.mean(p(eff_Ca(np.asarray(M_S1_2.Ca), presyn_is_inh=False)), axis=0)
+                'S1_2_plasticity':  np.mean(p(np.asarray(M_S1_2.Ca)), axis=0)
             })
             M_S1_2.__del__()
         # i->e (ML->HR)
@@ -144,7 +139,7 @@ def pack_data(params_dict: Dict, M_N1: Any, M_N2: Any,
                 'S2_1_wpre': np.mean(np.asarray(M_S2_1.Wpre), axis=0),
                 'S2_1_u':    np.mean(np.asarray(M_S2_1.u), axis=0),
                 'S2_1_Ca':   np.mean(np.asarray(M_S2_1.Ca), axis=0),
-                'S2_1_plasticity':  np.mean(p(eff_Ca(np.asarray(M_S2_1.Ca), presyn_is_inh=True)), axis=0)
+                'S2_1_plasticity':  np.mean(p(np.asarray(M_S2_1.Ca)), axis=0)
             })
             M_S2_1.__del__()
         # i->i (ML->ML)
@@ -153,7 +148,7 @@ def pack_data(params_dict: Dict, M_N1: Any, M_N2: Any,
                 'S2_2_wpre': np.mean(np.asarray(M_S2_2.Wpre), axis=0),
                 'S2_2_u':    np.mean(np.asarray(M_S2_2.u), axis=0),
                 'S2_2_Ca':   np.mean(np.asarray(M_S2_2.Ca), axis=0),
-                'S2_2_plasticity':  np.mean(p(eff_Ca(np.asarray(M_S2_2.Ca), presyn_is_inh=True)), axis=0)
+                'S2_2_plasticity':  np.mean(p(np.asarray(M_S2_2.Ca)), axis=0)
             })
             M_S2_2.__del__()
 
@@ -161,6 +156,8 @@ def pack_data(params_dict: Dict, M_N1: Any, M_N2: Any,
         sim_data['results'].update({
             'x0_t':  np.asarray(M_param.x0_t[0]),
             'ce_t':  np.asarray(M_param.ce_t[0]),
+            'g_intra_t': np.asarray(M_param.g_intra_t[0]),
+            'g_inter_t': np.asarray(M_param.g_inter_t[0]),
         })
 
     return sim_data
