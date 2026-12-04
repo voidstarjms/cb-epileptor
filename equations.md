@@ -142,14 +142,16 @@ $$\Omega(\mathrm{[Ca]}) = \begin{cases}
 Piecewise function to model bidirectional plasticity.
 
 ### Presynaptic Synapse Weight
-$$\frac{dW_{\mathrm{pre}}}{dt} = \frac{\Omega(\rho_\text{CB}(1-\alpha_Wq_\text{CBD})[\mathrm{Ca}]) - W_{\mathrm{pre}}}{\tau_{W_{\mathrm{pre}}}}$$
+$$\frac{dW_{\mathrm{pre}}}{dt} = \frac{\Omega([\mathrm{Ca}]) - W_{\mathrm{pre}}}{\tau_{W_{\mathrm{pre}}}}$$
 
-Scaling factor on strength of synapse as determined by endocannabinoid binding. $\rho_\text{CB}$ is the CB receptor prevalence of the presynaptic population. When CB synapses are disabled (`--cb` not passed), $W_\text{pre}$ still evolves but is held at $1$ in the synaptic current.
+Scaling factor on strength of synapse as determined by endocannabinoid binding. When CB synapses are disabled (`--cb` not passed), $W_\text{pre}$ still evolves but is held at $1$ in the synaptic current.
 
 ### Postsynaptic Calcium Concentration $^2$
-$$\frac{d[\mathrm{Ca}]}{dt} = (1 - [\mathrm{Ca}])\frac{\sigma_\text{Ca}(x_\mathrm{post}) - (\beta_\text{Ca}-\gamma_{Ca}q_\text{CBD})[\mathrm{Ca}]}{\tau_{\mathrm{Ca}}}$$
+$$\tau_{\mathrm{Ca}}\frac{d[\mathrm{Ca}]}{dt} = \rho_\text{CB}\,k_\text{rise}\,\sigma_\text{Ca}(x_\mathrm{post}) - k_\text{decay}[\mathrm{Ca}]$$
 
-Used as a direct proxy for endocannabinoid release amount. The $(1 - [\mathrm{Ca}])$ factor keeps $[\mathrm{Ca}] \leq 1$.
+$$k_\text{rise} = \begin{cases} k_\text{rise}^\text{CBD} & \text{CBD on} \\ k_\text{rise}^\text{no CBD} & \text{CBD off} \end{cases} \qquad k_\text{decay} = \begin{cases} k_\text{decay}^\text{CBD} & \text{CBD on} \\ k_\text{decay}^\text{no CBD} & \text{CBD off} \end{cases}$$
+
+Lumped eCB→Ca signal: a single equation standing in for postsynaptic eCB release and presynaptic CB1R-driven Ca. The rise rate is scaled by $\rho_\text{CB}$, the CB receptor prevalence of the presynaptic population, and is lower with CBD because CBD blocks CB1R. The decay rate is FAAH degradation of eCB, and is lower with CBD because CBD inhibits FAAH. CBD is fixed for a run, so it only selects which pair of rates is used. The no-CBD rates are 1, since $\tau_\mathrm{Ca}$ already sets the timescale. $[\mathrm{Ca}]$ is bounded by $\text{rise}/\text{decay}$, since $\sigma_\text{Ca} \in [0,1]$.
 
 ### Postsynaptic Voltage-to-Calcium Mapping $^2$
 $$\sigma_\text{Ca}(x_\mathrm{post}) = \frac{1}{1 + e^{-(x_\mathrm{post} + \theta_\sigma) / k_\sigma}}$$
@@ -208,10 +210,11 @@ $$I_\mathrm{syn,tot} = \sum_{i \to j} I_\mathrm{syn}(i,j)$$
 | $\tau_{\text{Ca}}$ | $200\mathrm{ms}$ | Postsynaptic calcium time constant |
 | $\theta_\sigma$ | $0.8$ | Voltage-to-calcium sigmoid shift (`CA_SIGMOID_SHIFT`) |
 | $k_\sigma$ | $0.2$ | Voltage-to-calcium sigmoid slope (`CA_SIGMOID_SLOPE`) |
-| $\alpha_W$ | $0.5$ | Maximum effective CB receptor activation reduction |
-| $\beta_\text{Ca}$ | $1$ | Base dendritic calcium loss rate |
-| $\gamma_\text{Ca}$ | $0$ | Maximum dendritic calcium loss reduction $^3$ |
-| $q_\text{CBD}$ | $0$ | CBD concentration |
+| CBD on | $0$ | Selects the CBD or no-CBD Ca rates (`CBD_ON`) |
+| $k_\text{rise}^\text{no CBD}$ | $1$ | Ca rise rate without CBD (`CA_RISE_NO_CBD`) |
+| $k_\text{rise}^\text{CBD}$ | $1 \times 0.5$ | Ca rise rate with CBD; CBD blocks CB1R (`CA_RISE_CBD`) |
+| $k_\text{decay}^\text{no CBD}$ | $1$ | Ca decay rate without CBD (`CA_DECAY_NO_CBD`) |
+| $k_\text{decay}^\text{CBD}$ | $1 \times 1$ | Ca decay rate with CBD; CBD inhibits FAAH $^3$ (`CA_DECAY_CBD`) |
 | $\rho_\text{CB,exc}$ | $1$ | CB receptor prevalence on excitatory presynaptic terminals |
 | $\rho_\text{CB,inh}$ | $1$ | CB receptor prevalence on inhibitory presynaptic terminals |
 

@@ -36,32 +36,11 @@ def find_clim(spike_matrix: np.ndarray) -> float:
     """
     return np.max(spike_matrix)
 
-def _vals_to_time_points(vals, t):
-    """Map a timed-array value schedule to step-function coordinates over t.
-
-    For each value in vals, generates a [bin_start, bin_end] time segment paired
-    with [v, v], then concatenates all segments into a full sparse step representation.
-
-    Args:
-        vals: List/array of values.
-        t: Time vector (only t[0] and t[-1] are used to set the span).
-
-    Returns:
-        Tuple[np.ndarray, np.ndarray]: (time_points, value_points) suitable
-        for ax.plot.
-    """
-    n = len(vals)
-    bin_size = (t[-1] - t[0]) / n
-    time_edges = t[0] + np.arange(n + 1) * bin_size
-    time_segments = [np.array([time_edges[i], time_edges[i+1]]) for i in range(n)]
-    val_segments  = [np.array([v, v]) for v in vals]
-    return np.concatenate(time_segments), np.concatenate(val_segments)
-
 def standard_plot(filepaths: Any, params_dict: Dict, t: np.ndarray,
         x1: np.ndarray, x2: np.ndarray, spike_matrix_1: np.ndarray, spike_matrix_2: np.ndarray,
         num_cells: int, sim_duration: float, zoom: ZoomConfig = None,
         x0_t=None, ce_t=None,
-        g_intra_vals=None, g_inter_vals=None, show: bool = True, png = False) -> None:
+        g_intra_t=None, g_inter_t=None, show: bool = True, png = False) -> None:
     """Weighted-mean LFP + both spike rasters. Adds schedule panels if vals are given.
 
     Args:
@@ -77,8 +56,8 @@ def standard_plot(filepaths: Any, params_dict: Dict, t: np.ndarray,
         zoom: optional ZoomConfig; if provided, restricts x-axis to [start, end].
         x0_t: Optional x0 schedule; adds an extra panel if paired with coupling_vals.
         ce_t: Optional CE schedule; pairs with x_naught_vals.
-        g_intra_vals: Optional intra-pop conductance schedule.
-        g_inter_vals: Optional inter-pop conductance schedule; pairs with g_intra_vals.
+        g_intra_t: Optional recorded G_intra schedule (siemens); adds a panel if paired with g_inter_t.
+        g_inter_t: Optional recorded G_inter schedule (siemens); pairs with g_intra_t.
         show (bool): If True, call plt.show() before closing the figure.
         png (bool): If True, saves as a rasterized png. Otherwise, saves as svg.
     
@@ -87,7 +66,7 @@ def standard_plot(filepaths: Any, params_dict: Dict, t: np.ndarray,
     # TODO: 3 is hardcoded
     # height ratio can be config'd
     has_x0_ce = x0_t is not None and ce_t is not None
-    has_g = g_intra_vals is not None and g_inter_vals is not None
+    has_g = g_intra_t is not None and g_inter_t is not None
     n_axes = 3 + has_x0_ce + has_g
     height_ratios = [3, 3, 3] + ([1] if has_x0_ce else []) + ([1] if has_g else [])
 
@@ -152,10 +131,8 @@ def standard_plot(filepaths: Any, params_dict: Dict, t: np.ndarray,
         ax4.set_title("J and Epop excite over time", fontsize=10)
 
     if has_g:
-        gintra_t, gintra_v = _vals_to_time_points(g_intra_vals, t)
-        ginter_t, ginter_v = _vals_to_time_points(g_inter_vals, t)
-        ax5.plot(gintra_t, gintra_v, label='g_intra', color='blue')
-        ax5.plot(ginter_t, ginter_v, label='g_inter', color='orange')
+        ax5.plot(t, np.asarray(g_intra_t) / 1e-6, label='g_intra', color='blue')
+        ax5.plot(t, np.asarray(g_inter_t) / 1e-6, label='g_inter', color='orange')
         ax5.set_title("g variables over time", fontsize=10)
         ax5.set_ylabel("Conductance (uS)", fontsize=10)
         ax5.tick_params(axis='y', labelsize=10)
@@ -414,15 +391,15 @@ def plot_synapse_currents(filepaths: Any, t: np.ndarray, epop_intra: np.ndarray,
     
     Args:
         filepaths (Any): FilePaths object containing figures directory path.
-        epop_intra (np.ndarray): Mean current for EPOP intrapopulation synaptic current.
-        epop_inter (np.ndarray): Mean current for EPOP interpopulation synaptic current.
-        ipop_intra (np.ndarray): Mean current for IPOP intrapopulation synaptic current.
-        ipop_inter (np.ndarray): Mean current for IPOP interpopulation synaptic current.
+        epop_intra (np.ndarray): Mean synaptic current into EPOP from EPOP (E->E).
+        epop_inter (np.ndarray): Mean synaptic current into EPOP from IPOP (I->E).
+        ipop_intra (np.ndarray): Mean synaptic current into IPOP from IPOP (I->I).
+        ipop_inter (np.ndarray): Mean synaptic current into IPOP from EPOP (E->I).
     
     Returns: void
     """
     fig, (ax1, ax2, ax3, ax4) = plt.subplots(4, 1, figsize=(10, 8), sharex=True)
-    fig.suptitle("Mean Synaptic Currents (uS)")
+    fig.suptitle("Mean Synaptic Currents (A)")
 
     ax1.plot(t, epop_intra)
     ax1.set_ylabel(u"E \u2192 E", fontsize=10)
@@ -430,7 +407,7 @@ def plot_synapse_currents(filepaths: Any, t: np.ndarray, epop_intra: np.ndarray,
     ax1.yaxis.get_offset_text().set_fontsize(10)
 
     ax2.plot(t, epop_inter)
-    ax2.set_ylabel(u"E \u2192 I", fontsize=10)
+    ax2.set_ylabel(u"I \u2192 E", fontsize=10)
     ax2.tick_params(axis='both', which='major', labelsize=10)
     ax2.yaxis.get_offset_text().set_fontsize(10)
 
@@ -440,7 +417,7 @@ def plot_synapse_currents(filepaths: Any, t: np.ndarray, epop_intra: np.ndarray,
     ax3.yaxis.get_offset_text().set_fontsize(10)
     
     ax4.plot(t, ipop_inter)
-    ax4.set_ylabel(u"I \u2192 E", fontsize=10)
+    ax4.set_ylabel(u"E \u2192 I", fontsize=10)
     ax4.tick_params(axis='both', which='major', labelsize=10)
     ax4.yaxis.get_offset_text().set_fontsize(10)
     ax4.set_xlabel("Time (s)", fontsize=10)
