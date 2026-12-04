@@ -58,6 +58,7 @@ Log    = $LOG_DIR/condor.log
 
 Request_Cpus   = 1
 Request_Memory = $REQUEST_MEMORY
+Request_Disk   = 5GB
 
 +CSCI_GrpDesktop = True
 
