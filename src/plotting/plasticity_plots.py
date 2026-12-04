@@ -14,7 +14,7 @@ import plotting.style  # noqa: F401
 
 def plot_plasticity(filepaths: Any, fname: str, params_dict: Dict, title: str,
                     t, x, wpre, u, Ca, plasticity, current, presyn_is_inh : bool, excite = None, coupling = None) -> None:
-    """6-7 panels: x, Wpre, u, effCa, plasticity, current, and excite (what is excite??)
+    """6-7 panels: x, Wpre, u, Ca, plasticity, current, and excite (what is excite??)
 
     Args:
         filepaths (Any): FilePaths with figures_dir.
@@ -40,10 +40,8 @@ def plot_plasticity(filepaths: Any, fname: str, params_dict: Dict, title: str,
         (ax1, ax2, ax3, ax4, ax5, ax6) = ax_list
     ax_count = len(ax_list)
     Ca = np.asarray(Ca)
-    cb_preval = params_dict['INH_CB_PREVALENCE'] if presyn_is_inh else params_dict['EXC_CB_PREVALENCE']
     #x_post = np.asarray(x[1])
 
-    effCa = cb_preval * (1 - params_dict['ALPHA_W'] * params_dict['CBD_AMOUNT']) * Ca
     #sigma_Ca = 1 / (1 + exp(-(x_post + params_dict['CA_SIGMOID_SHIFT']) / params_dict['CA_SIGMOID_SLOPE']))
 
     fig.suptitle(title)
@@ -63,9 +61,9 @@ def plot_plasticity(filepaths: Any, fname: str, params_dict: Dict, title: str,
     ax3.set_ylabel("u", fontsize=10)
     ax3.tick_params(axis='both', which='major', labelsize='10')
 
-    # Effective calcium concentration (with dashed lines at plasticity thresholds)
-    ax4.plot(t, effCa)
-    ax4.set_ylabel("effective Ca", fontsize=10)
+    # Calcium concentration (with dashed lines at plasticity thresholds)
+    ax4.plot(t, Ca)
+    ax4.set_ylabel("Ca", fontsize=10)
     ax4.ticklabel_format(useOffset=False)
     ax4.tick_params(axis='both', which='major', labelsize='10')
     ltd_start_line = ax4.axhline(params_dict['THETA_LTD_START'], 0, 1, c=(0.9, 0.9, 0), dashes=(3,3))

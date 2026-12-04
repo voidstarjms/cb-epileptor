@@ -56,7 +56,7 @@ def plot_synapse_dynamics(filepaths: FilePaths, params_dict: Dict, res: Dict):
     u = data_processing.bin_data(t, res['S1_2_u'], bin_width)
     Ca = data_processing.bin_data(t, res['S1_2_Ca'], bin_width)
     p = data_processing.bin_data(t, res['S1_2_plasticity'], bin_width)
-    I_syn = data_processing.bin_data(t, np.mean(res['I_syn_inter_1'], axis=0), bin_width)
+    I_syn = data_processing.bin_data(t, np.mean(res['I_syn_inter_2'], axis=0), bin_width)
     plast_plotter.plot_plasticity(filepaths, "S1_2_synapse_stats.png", params_dict, "E-to-I Synapse Stats",
                                   t, x1, wpre, u, Ca, p, I_syn,
                                   presyn_is_inh=False, excite=excite_sched, coupling=coupling_sched)
@@ -74,7 +74,7 @@ def plot_synapse_dynamics(filepaths: FilePaths, params_dict: Dict, res: Dict):
     u = data_processing.bin_data(t, res['S2_1_u'], bin_width)
     Ca = data_processing.bin_data(t, res['S2_1_Ca'], bin_width)
     p = data_processing.bin_data(t, res['S2_1_plasticity'], bin_width)
-    I_syn = data_processing.bin_data(t, np.mean(res['I_syn_inter_2'], axis=0), bin_width)
+    I_syn = data_processing.bin_data(t, np.mean(res['I_syn_inter_1'], axis=0), bin_width)
     plast_plotter.plot_plasticity(filepaths, "S2_1_synapse_stats.png", params_dict, "I-to-E Synapse Stats",
                                   t, x2, wpre, u, Ca, p, I_syn,
                                   presyn_is_inh=True, excite=excite_sched, coupling=coupling_sched)
@@ -112,7 +112,7 @@ def plot_output(filepaths: FilePaths, params_dict: Dict, cb_on: bool = True, res
         params_dict, res['spikes_n2'], num_cells, params_dict['SPIKE_HISTO_BIN_WIDTH'] / second)
     pop_plotter.standard_plot(filepaths, params_dict, t, x1, x2, spike_matrix_1, spike_matrix_2,
                               num_cells, params_dict['SIM_DURATION'] / second,
-                              g_inter_vals=params_dict['G_INTER_VALS'], g_intra_vals=params_dict['G_INTRA_VALS'],
+                              g_intra_t=res.get('g_intra_t'), g_inter_t=res.get('g_inter_t'),
                               x0_t=res.get('x0_t'), ce_t=res.get('ce_t'), png=png)
     
     pop_plotter.plot_synapse_currents(filepaths, t, epop_intra, epop_inter, ipop_intra, ipop_inter)
@@ -155,7 +155,7 @@ def plot_output_full(filepaths: FilePaths, params_dict: Dict, cb_on: bool = True
     x2_binned = data_processing.bin_data(t, np.mean(x2, axis=0), bin_width)
     pop_plotter.standard_plot(filepaths, params_dict, t, x1_binned, x2_binned, spike_matrix_1, spike_matrix_2,
                               num_cells, params_dict['SIM_DURATION'] / second, zoom=zoom)
-                            #   g_inter_vals=params_dict['G_INTER_VALS'], g_intra_vals=params_dict['G_INTRA_VALS'],
+                            #   g_intra_t=res.get('g_intra_t'), g_inter_t=res.get('g_inter_t'),
                             #   x0_t=res.get('x0_t'), ce_t=res.get('ce_t'))
 
     # print("I_syn_inter max (raw amps):", np.max((I_syn_inter[0] / amp)))

@@ -98,6 +98,8 @@ def run_sim(filepaths: Any, params_dict: Dict[str, Any], cb_on: bool = True,
     I_syn_inter : amp
     x0_t = timed_x_naught(t) : 1
     ce_t = timed_coupling_strength(t) : 1
+    g_intra_t = timed_G_intra(t) : siemens
+    g_inter_t = timed_G_inter(t) : siemens
     '''
 
     N1 = NeuronGroup(sim_namespace['num_cells'], pop1_eqs, method='euler',
@@ -189,10 +191,9 @@ def run_sim(filepaths: Any, params_dict: Dict[str, Any], cb_on: bool = True,
         'E_inh': params_dict['SYN_E_INH'],
         'alpha_inh': params_dict['SYN_ALPHA_INH'],
         'beta_inh': params_dict['SYN_BETA_INH'],
-        'alpha_w': params_dict['ALPHA_W'],
-        'beta_ca': params_dict['BETA_CA'],
-        'gamma_ca': params_dict['GAMMA_CA'],
-        'cbd': params_dict['CBD_AMOUNT'],
+        # CBD is fixed for a run, so it just selects which pair of Ca rates to use
+        'ca_rise': params_dict['CA_RISE_CBD'] if params_dict['CBD_ON'] else params_dict['CA_RISE_NO_CBD'],
+        'ca_decay': params_dict['CA_DECAY_CBD'] if params_dict['CBD_ON'] else params_dict['CA_DECAY_NO_CBD'],
         'exc_cb_preval' : params_dict['EXC_CB_PREVALENCE'],
         'inh_cb_preval' : params_dict['INH_CB_PREVALENCE']
     }
@@ -203,10 +204,9 @@ def run_sim(filepaths: Any, params_dict: Dict[str, Any], cb_on: bool = True,
         du/dt = (alpha * T * (1 - u) - beta * u) : 1 (clock-driven)
         T = Tmax / (1 + exp(-(x_pre * syn_input_scale * mvolt - Vt) / Kp)) : mM
 
-        effCa = cb_preval * (1 - alpha_w * cbd) * Ca : 1
-        plasticity = 1 - A_ltd * int(effCa > theta_ltd_start) * int(effCa < theta_ltd_end) + A_ltp * int(effCa > theta_ltp_start) : 1
+        plasticity = 1 - A_ltd * int(Ca > theta_ltd_start) * int(Ca < theta_ltd_end) + A_ltp * int(Ca > theta_ltp_start) : 1
         dWpre/dt = (plasticity - Wpre) / tau_wpre : 1 (clock-driven)
-        dCa/dt = (1 - Ca) * (sigma_Ca - (beta_ca - gamma_ca * cbd) * Ca) / tau_ca : 1 (clock-driven)
+        dCa/dt = (cb_preval * ca_rise * sigma_Ca - ca_decay * Ca) / tau_ca : 1 (clock-driven)
         sigma_Ca = 1 / (1 + exp(-(x_post + ca_sigmoid_shift) / ca_sigmoid_slope)) : 1
 
         E : volt
@@ -280,7 +280,7 @@ def run_sim(filepaths: Any, params_dict: Dict[str, Any], cb_on: bool = True,
     M_N1 = StateMonitor(N1, ['x', 'y', 'z', 'I_syn_inter', 'I_syn_intra'], record=True, dt=monitor_dt)
     M_N2 = StateMonitor(N2, ['x', 'n', 'I_syn_intra', 'I_syn_inter'], record=True, dt=monitor_dt)
     # Parameter state monitor
-    M_PARAM = StateMonitor(N1, ['x0_t', 'ce_t'], record=0, dt=monitor_dt)
+    M_PARAM = StateMonitor(N1, ['x0_t', 'ce_t', 'g_intra_t', 'g_inter_t'], record=0, dt=monitor_dt)
     # Population spike monitors
     SM_N1 = SpikeMonitor(N1)
     SM_N2 = SpikeMonitor(N2)

@@ -96,7 +96,7 @@ def save_debug_plot(sim_data: dict, params: dict, figures_dir: str) -> None:
         data_processing.create_spike_matrix_histo(params, res['spikes_n1'], num_cells, histo_bin_width),
         data_processing.create_spike_matrix_histo(params, res['spikes_n2'], num_cells, histo_bin_width),
         num_cells, params['SIM_DURATION'] / second,
-        g_inter_vals=params['G_INTER_VALS'], g_intra_vals=params['G_INTRA_VALS'],
+        g_intra_t=res.get('g_intra_t'), g_inter_t=res.get('g_inter_t'),
         x0_t=res.get('x0_t'), ce_t=res.get('ce_t'), show=False)
 
 
