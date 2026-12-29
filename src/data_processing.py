@@ -81,8 +81,8 @@ def pack_data(params_dict: Dict, M_N1: Any, M_N2: Any,
         M_N2 (Any): StateMonitor on the ML population.
         SM_N1 (Any): SpikeMonitor on the HR population.
         SM_N2 (Any): SpikeMonitor on the ML population.
-        M_S1_1 (Any): Optional StateMonitor on HR->HR synapses (Wpre, u, Ca).
-        cb_on (bool): If True, include plasticity traces (Wpre, u, Ca) in the output.
+        M_S1_1 (Any): Optional StateMonitor on HR->HR synapses (Wpre, u, cb1_act).
+        cb_on (bool): If True, include plasticity traces (Wpre, u, cb1_act) in the output.
         M_param (Any): Optional StateMonitor recording the x0/ce schedule traces.
 
     Returns:
@@ -109,10 +109,10 @@ def pack_data(params_dict: Dict, M_N1: Any, M_N2: Any,
     M_N1.__del__()
     M_N2.__del__()
 
-    p = lambda Ca : (1
-        - params_dict['A_LTD'] * np.where(Ca > params_dict['THETA_LTD_START'], 1, 0)
-        * np.where(Ca < params_dict['THETA_LTD_END'], 1, 0)
-        + params_dict['A_LTP'] * (Ca > params_dict['THETA_LTP_START']))
+    p = lambda cb1_act: (1
+        - params_dict['A_LTD'] * np.where(cb1_act > params_dict['THETA_LTD_START'], 1, 0)
+        * np.where(cb1_act < params_dict['THETA_LTD_END'], 1, 0)
+        + params_dict['A_LTP'] * (cb1_act > params_dict['THETA_LTP_START']))
 
     if cb_on:
         # e->e (HR->HR)
@@ -120,8 +120,8 @@ def pack_data(params_dict: Dict, M_N1: Any, M_N2: Any,
             sim_data['results'].update({
                 'S1_1_wpre': np.mean(np.asarray(M_S1_1.Wpre), axis=0),
                 'S1_1_u':    np.mean(np.asarray(M_S1_1.u), axis=0),
-                'S1_1_Ca':   np.mean(np.asarray(M_S1_1.Ca), axis=0),
-                'S1_1_plasticity':  np.mean(p(np.asarray(M_S1_1.Ca)), axis=0)
+                'S1_1_cb1_act':   np.mean(np.asarray(M_S1_1.cb1_act), axis=0),
+                'S1_1_plasticity':  np.mean(p(np.asarray(M_S1_1.cb1_act)), axis=0)
             })
             M_S1_1.__del__()
         # e->i (HR->ML)
@@ -129,8 +129,8 @@ def pack_data(params_dict: Dict, M_N1: Any, M_N2: Any,
             sim_data['results'].update({
                 'S1_2_wpre': np.mean(np.asarray(M_S1_2.Wpre), axis=0),
                 'S1_2_u':    np.mean(np.asarray(M_S1_2.u), axis=0),
-                'S1_2_Ca':   np.mean(np.asarray(M_S1_2.Ca), axis=0),
-                'S1_2_plasticity':  np.mean(p(np.asarray(M_S1_2.Ca)), axis=0)
+                'S1_2_cb1_act':   np.mean(np.asarray(M_S1_2.cb1_act), axis=0),
+                'S1_2_plasticity':  np.mean(p(np.asarray(M_S1_2.cb1_act)), axis=0)
             })
             M_S1_2.__del__()
         # i->e (ML->HR)
@@ -138,8 +138,8 @@ def pack_data(params_dict: Dict, M_N1: Any, M_N2: Any,
             sim_data['results'].update({
                 'S2_1_wpre': np.mean(np.asarray(M_S2_1.Wpre), axis=0),
                 'S2_1_u':    np.mean(np.asarray(M_S2_1.u), axis=0),
-                'S2_1_Ca':   np.mean(np.asarray(M_S2_1.Ca), axis=0),
-                'S2_1_plasticity':  np.mean(p(np.asarray(M_S2_1.Ca)), axis=0)
+                'S2_1_cb1_act':   np.mean(np.asarray(M_S2_1.cb1_act), axis=0),
+                'S2_1_plasticity':  np.mean(p(np.asarray(M_S2_1.cb1_act)), axis=0)
             })
             M_S2_1.__del__()
         # i->i (ML->ML)
@@ -147,8 +147,8 @@ def pack_data(params_dict: Dict, M_N1: Any, M_N2: Any,
             sim_data['results'].update({
                 'S2_2_wpre': np.mean(np.asarray(M_S2_2.Wpre), axis=0),
                 'S2_2_u':    np.mean(np.asarray(M_S2_2.u), axis=0),
-                'S2_2_Ca':   np.mean(np.asarray(M_S2_2.Ca), axis=0),
-                'S2_2_plasticity':  np.mean(p(np.asarray(M_S2_2.Ca)), axis=0)
+                'S2_2_cb1_act':   np.mean(np.asarray(M_S2_2.cb1_act), axis=0),
+                'S2_2_plasticity':  np.mean(p(np.asarray(M_S2_2.cb1_act)), axis=0)
             })
             M_S2_2.__del__()
 
@@ -156,8 +156,10 @@ def pack_data(params_dict: Dict, M_N1: Any, M_N2: Any,
         sim_data['results'].update({
             'x0_t':  np.asarray(M_param.x0_t[0]),
             'ce_t':  np.asarray(M_param.ce_t[0]),
-            'g_intra_t': np.asarray(M_param.g_intra_t[0]),
-            'g_inter_t': np.asarray(M_param.g_inter_t[0]),
+            'g_e_to_e_t': np.asarray(M_param.g_e_to_e_t[0]),
+            'g_e_to_i_t': np.asarray(M_param.g_e_to_i_t[0]),
+            'g_i_to_i_t': np.asarray(M_param.g_i_to_i_t[0]),
+            'g_i_to_e_t': np.asarray(M_param.g_i_to_e_t[0]),
         })
 
     return sim_data

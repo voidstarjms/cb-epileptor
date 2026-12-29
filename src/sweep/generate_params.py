@@ -12,7 +12,7 @@ Writes, under data/<sweep>/:
 The same folder later holds runs/ (one raw .pkl per job), results.csv and figures/.
 
 Each job YAML is the base params file with the swept keys replaced (e.g.
-G_INTRA: "0.5*uS"), plus SEED, CB_ON and LOW_RES. One job per
+G_E_TO_E: "0.5*uS"), plus SEED, CB_ON and LOW_RES. One job per
 (grid point, realization); realization k uses SEED = k at every grid point.
 """
 import argparse
@@ -34,7 +34,7 @@ def job_grid(config: dict) -> List[Tuple[str, Dict[str, str], int]]:
     """Return a list of (job_id, swept_values, seed), one entry per job.
 
     swept_values holds this job's value for each swept parameter, e.g.
-    {'COUPLING_STRENGTH': '0.05*1', 'G_INTRA': '0.5*uS'}.
+    {'COUPLING_STRENGTH': '0.05*1', 'G_E_TO_E': '0.5*uS'}.
 
     Jobs are numbered from 1. The first swept parameter changes slowest and the
     realization changes fastest.

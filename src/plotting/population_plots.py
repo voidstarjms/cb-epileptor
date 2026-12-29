@@ -1,7 +1,7 @@
 """LFP, rasters, per-pop state traces. standard_plot is the main one.
 
 standard_plot draws the 80/20 weighted-mean LFP, both spike rasters, and
-optionally schedule overlays for x0/CE/g_intra/g_inter when those vals are
+optionally schedule overlays for x0/CE/g_e_to_e/g_e_to_i when those vals are
 provided.
 """
 import matplotlib.pyplot as plt
@@ -40,7 +40,7 @@ def standard_plot(filepaths: Any, params_dict: Dict, t: np.ndarray,
         x1: np.ndarray, x2: np.ndarray, spike_matrix_1: np.ndarray, spike_matrix_2: np.ndarray,
         num_cells: int, sim_duration: float, zoom: ZoomConfig = None,
         x0_t=None, ce_t=None,
-        g_intra_t=None, g_inter_t=None, show: bool = True, png = False) -> None:
+        g_e_to_e_t=None, g_e_to_i_t=None, show: bool = True, png = False) -> None:
     """Weighted-mean LFP + both spike rasters. Adds schedule panels if vals are given.
 
     Args:
@@ -56,8 +56,8 @@ def standard_plot(filepaths: Any, params_dict: Dict, t: np.ndarray,
         zoom: optional ZoomConfig; if provided, restricts x-axis to [start, end].
         x0_t: Optional x0 schedule; adds an extra panel if paired with coupling_vals.
         ce_t: Optional CE schedule; pairs with x_naught_vals.
-        g_intra_t: Optional recorded G_intra schedule (siemens); adds a panel if paired with g_inter_t.
-        g_inter_t: Optional recorded G_inter schedule (siemens); pairs with g_intra_t.
+        g_e_to_e_t: Optional recorded E→E conductance (siemens).
+        g_e_to_i_t: Optional recorded E→I conductance (siemens).
         show (bool): If True, call plt.show() before closing the figure.
         png (bool): If True, saves as a rasterized png. Otherwise, saves as svg.
     
@@ -66,7 +66,7 @@ def standard_plot(filepaths: Any, params_dict: Dict, t: np.ndarray,
     # TODO: 3 is hardcoded
     # height ratio can be config'd
     has_x0_ce = x0_t is not None and ce_t is not None
-    has_g = g_intra_t is not None and g_inter_t is not None
+    has_g = g_e_to_e_t is not None and g_e_to_i_t is not None
     n_axes = 3 + has_x0_ce + has_g
     height_ratios = [3, 3, 3] + ([1] if has_x0_ce else []) + ([1] if has_g else [])
 
@@ -131,9 +131,9 @@ def standard_plot(filepaths: Any, params_dict: Dict, t: np.ndarray,
         ax4.set_title("J and Epop excite over time", fontsize=10)
 
     if has_g:
-        ax5.plot(t, np.asarray(g_intra_t) / 1e-6, label='g_intra', color='blue')
-        ax5.plot(t, np.asarray(g_inter_t) / 1e-6, label='g_inter', color='orange')
-        ax5.set_title("g variables over time", fontsize=10)
+        ax5.plot(t, np.asarray(g_e_to_e_t) / 1e-6, label='E→E (G_E_TO_E)', color='blue')
+        ax5.plot(t, np.asarray(g_e_to_i_t) / 1e-6, label='E→I (G_E_TO_I)', color='orange')
+        ax5.set_title("Excitatory conductances over time", fontsize=10)
         ax5.set_ylabel("Conductance (uS)", fontsize=10)
         ax5.tick_params(axis='y', labelsize=10)
         ax5.yaxis.get_offset_text().set_fontsize(10)

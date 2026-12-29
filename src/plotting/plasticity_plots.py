@@ -1,32 +1,25 @@
-"""Plots for the Ca-dependent plasticity gate Wpre on HR->HR synapses.
-
-Recomputes plasticity and sigma_Ca from saved Ca traces so thresholds can be
-tweaked without re-running the simulation.
-"""
-from brian2 import *
+"""Plot recorded CB1 activation and synaptic plasticity traces."""
 import matplotlib.pyplot as plt
 import os
-import numpy as np
 from typing import Dict, Any
 
 import plotting.style  # noqa: F401
 
 
 def plot_plasticity(filepaths: Any, fname: str, params_dict: Dict, title: str,
-                    t, x, wpre, u, Ca, plasticity, current, presyn_is_inh : bool, excite = None, coupling = None) -> None:
-    """6-7 panels: x, Wpre, u, Ca, plasticity, current, and excite (what is excite??)
+                    t, x, wpre, u, cb1_act, plasticity, current, presyn_is_inh : bool, excite = None, coupling = None) -> None:
+    """Plot synapse traces with an optional excitability and coupling panel.
 
     Args:
         filepaths (Any): FilePaths with figures_dir.
         fname (str): File name.
-        params_dict (Dict): Needs A_LTD, A_LTP, THETA_LTD_START, THETA_LTD_END,
-            THETA_LTP_START, CA_SIGMOID_SHIFT, CA_SIGMOID_SLOPE.
+        params_dict (Dict): Needs THETA_LTD_START, THETA_LTD_END, and THETA_LTP_START.
         title (str): Title of the plot.
         t: Time vector.
         x: (time,) presynaptic population LFP, averaged over neurons and binned by the caller.
         wpre: (num_neurons, time) Wpre trace.
         u: (time,) u (fraction of open channels) trace, binned by the caller.
-        Ca: (num_neurons, time) Ca trace.
+        cb1_act: (time,) mean CB1 activation trace, binned by the caller.
         plasticity: (time,) plasticity trace, binned by the caller.
         current: (time,) synaptic current, averaged over neurons and binned by the caller.
         presyn_is_inh (bool): True if the synapse starts in the inhibitory pop (S2_*), False for excitatory (S1_*)
@@ -39,10 +32,6 @@ def plot_plasticity(filepaths: Any, fname: str, params_dict: Dict, title: str,
     else:
         (ax1, ax2, ax3, ax4, ax5, ax6) = ax_list
     ax_count = len(ax_list)
-    Ca = np.asarray(Ca)
-    #x_post = np.asarray(x[1])
-
-    #sigma_Ca = 1 / (1 + exp(-(x_post + params_dict['CA_SIGMOID_SHIFT']) / params_dict['CA_SIGMOID_SLOPE']))
 
     fig.suptitle(title)
     # Presynaptic LFP
@@ -61,9 +50,9 @@ def plot_plasticity(filepaths: Any, fname: str, params_dict: Dict, title: str,
     ax3.set_ylabel("u", fontsize=10)
     ax3.tick_params(axis='both', which='major', labelsize='10')
 
-    # Calcium concentration (with dashed lines at plasticity thresholds)
-    ax4.plot(t, Ca)
-    ax4.set_ylabel("Ca", fontsize=10)
+    # CB1 activation with plasticity thresholds
+    ax4.plot(t, cb1_act)
+    ax4.set_ylabel("CB1 activation", fontsize=10)
     ax4.ticklabel_format(useOffset=False)
     ax4.tick_params(axis='both', which='major', labelsize='10')
     ltd_start_line = ax4.axhline(params_dict['THETA_LTD_START'], 0, 1, c=(0.9, 0.9, 0), dashes=(3,3))
