@@ -34,6 +34,22 @@ METRIC_LABELS = {
     'median_freq_exc_hz': 'Median frequency, E pop (Hz)',
     'median_freq_inh_hz': 'Median frequency, I pop (Hz)',
     'isi_cv_exc': 'ISI CV (E pop)', 'isi_cv_inh': 'ISI CV (I pop)',
+    'S1_1_wpre': r'E$\rightarrow$E Synaptic Weight',
+    'S1_2_wpre': r'E$\rightarrow$I Synaptic Weight',
+    'S2_1_wpre': r'I$\rightarrow$E Synaptic Weight',
+    'S2_2_wpre': r'I$\rightarrow$I Synaptic Weight',
+    'S1_1_u': r'E$\rightarrow$E Open Synaptic Channels',
+    'S1_2_u': r'E$\rightarrow$I Open Synaptic Channels',
+    'S2_1_u': r'I$\rightarrow$E Open Synaptic Channels',
+    'S2_2_u': r'I$\rightarrow$I Open Synaptic Channels',
+    'S1_1_Ca': r'E$\rightarrow$E CB1R Activation',
+    'S1_2_Ca': r'E$\rightarrow$I CB1R Activation',
+    'S2_1_Ca': r'I$\rightarrow$E CB1R Activation',
+    'S2_2_Ca': r'I$\rightarrow$I CB1R Activation',
+    'S1_1_plasticity': r'E$\rightarrow$E Target Plasticity',
+    'S1_2_plasticity': r'E$\rightarrow$I Target Plasticity',
+    'S2_1_plasticity': r'I$\rightarrow$E Target Plasticity',
+    'S2_2_plasticity': r'I$\rightarrow$I Target Plasticity'
 }
 
 
@@ -154,6 +170,13 @@ def main(argv=None):
 
     table = pd.read_csv(args.table)
     out_dir = args.out_dir or os.path.join(table_dir, 'figures')
+    # Add all-synapse-group metrics to metric list
+    for i in range(len(args.metric)):
+        if 'allsyn' in args.metric[i]:
+            metric_suffix = args.metric[i].split('_')[1]
+            del args.metric[i]
+            for j in ['S1_1', 'S1_2', 'S2_1', 'S2_2']:
+                args.metric.append(f'{j}_{metric_suffix}')
     for metric in args.metric:
         plot_metric(table, config, metric, out_dir, args.vmin, args.vmax)
 

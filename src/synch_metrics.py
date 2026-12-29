@@ -180,6 +180,11 @@ def summarize_run(results: dict, num_cells: int, duration: float, t_start: float
         summary[f'rate_{pop}_hz'] = mean_firing_rate(idx, times, num_cells, duration)
         summary[f'median_freq_{pop}_hz'] = median_frequency(x, fs)
         summary[f'isi_cv_{pop}'] = isi_cv(idx, times)
+    for syn_grp in ('S1_1', 'S1_2', 'S2_1', 'S2_2'):
+        summary[f'{syn_grp}_wpre'] = results[f'{syn_grp}_wpre']
+        summary[f'{syn_grp}_u'] = results[f'{syn_grp}_u']
+        summary[f'{syn_grp}_Ca'] = results[f'{syn_grp}_Ca']
+        summary[f'{syn_grp}_plasticity'] = results[f'{syn_grp}_plasticity']
     return summary
 
 
