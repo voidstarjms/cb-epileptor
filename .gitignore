@@ -9,6 +9,9 @@
 output
 data
 parameters
+!/parameters/
+/parameters/*
+!/parameters/cb1_ablations/
 figures
 src/data
 src/figures
