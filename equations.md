@@ -24,14 +24,16 @@ $^1$ $\iota$ gates gap junction coupling, noise, synaptic input, and the interpo
 Noise is Gaussian white noise, $W(t) = W_\text{max}\,\xi(t)$.
 
 ## Time-Varying Schedules
-By default, $\eta$, $J$, $G_\text{intra}$, and $G_\text{inter}$ are held constant at their scalar values. With `--timed-array` (`-t`), each is instead stepped through its `*_VALS` list, advancing one entry every `*_DT`, and holding the last value once the list is exhausted.
+By default, $\eta$, $J$, and the four synaptic conductances are held constant at their scalar values. With `--timed-array` (`-t`), each is instead stepped through its `*_VALS` list, advancing one entry every `*_DT`, and holding the last value once the list is exhausted.
 
 | Parameter | Schedule (`*_VALS`) | Step (`*_DT`) |
 |-----------|---------------------|---------------|
 | $\eta$ | `BASE_EXCITE_VALS`: $[-2.5]$ | $20\mathrm{s}$ |
 | $J$ | `COUPLING_VALS`: $[0.2]$ | $20\mathrm{s}$ |
-| $G_\text{inter}$ | `G_INTER_VALS`: $[1]\mu\mathrm{S}$ | $20\mathrm{s}$ |
-| $G_\text{intra}$ | `G_INTRA_VALS`: $[0.5]\mu\mathrm{S}$ | $20\mathrm{s}$ |
+| E→E | `G_E_TO_E_VALS` ($[0.5]\mu\mathrm{S}$) | `G_INTRA_DT` |
+| E→I | `G_E_TO_I_VALS` ($[1]\mu\mathrm{S}$) | `G_INTER_DT` |
+| I→I | `G_I_TO_I_VALS` ($[0.5]\mu\mathrm{S}$) | `G_INTRA_DT` |
+| I→E | `G_I_TO_E_VALS` ($[1]\mu\mathrm{S}$) | `G_INTER_DT` |
 
 Schedule time starts at $t = 0$, including the transient.
 
@@ -44,7 +46,7 @@ Schedule time starts at $t = 0$, including the transient.
 | $V$ (inhibitory) | $E_L + W_\text{max}\,\mathcal{N}(0,1)\,\mathrm{V}$ |
 | $n$ | $n_\infty(V)$ |
 | $W_\text{pre}$ | $1$ |
-| $[\mathrm{Ca}]$ | $\frac{\theta_\text{LTD,start}}{2}(1 + \mathcal{N}(0,1))$ |
+| $A_{\mathrm{CB1}}$ | $\frac{\theta_\text{LTD,start}}{2}(1 + \mathcal{N}(0,1))$ |
 | $u$ | $0$ |
 
 ## Neuron Populations
@@ -133,30 +135,28 @@ Scaled unitless voltage. For use in the synapses and excitatory population.
 Every synapse group (E→E, E→I, I→E, I→I) uses the same equations. Each ordered pair of neurons, including self-connections within a population, is connected with probability $p$.
 
 ### Presynaptic Plasticity Fixed Point
-$$\Omega(\mathrm{[Ca]}) = \begin{cases}
-    1 + A_{\mathrm{LTP}} & [\mathrm{Ca}] > \theta_{\mathrm{LTP, start}} \\
-    1 - A_{\mathrm{LTD}} & \theta_{\mathrm{LTD, start}} < [\mathrm{Ca}] < \theta_{\mathrm{LTD, end}} \\
+$$\Omega(A_{\mathrm{CB1}}) = \begin{cases}
+    1 + A_{\mathrm{LTP}} & A_{\mathrm{CB1}} > \theta_{\mathrm{LTP, start}} \\
+    1 - A_{\mathrm{LTD}} & \theta_{\mathrm{LTD, start}} < A_{\mathrm{CB1}} < \theta_{\mathrm{LTD, end}} \\
     1 & \mathrm{otherwise}
 \end{cases}$$
 
 Piecewise function to model bidirectional plasticity.
 
 ### Presynaptic Synapse Weight
-$$\frac{dW_{\mathrm{pre}}}{dt} = \frac{\Omega([\mathrm{Ca}]) - W_{\mathrm{pre}}}{\tau_{W_{\mathrm{pre}}}}$$
+$$\frac{dW_{\mathrm{pre}}}{dt} = \frac{\Omega(A_{\mathrm{CB1}}) - W_{\mathrm{pre}}}{\tau_{W_{\mathrm{pre}}}}$$
 
 Scaling factor on strength of synapse as determined by endocannabinoid binding. When CB synapses are disabled (`--cb` not passed), $W_\text{pre}$ still evolves but is held at $1$ in the synaptic current.
 
-### Postsynaptic Calcium Concentration $^2$
-$$\tau_{\mathrm{Ca}}\frac{d[\mathrm{Ca}]}{dt} = \rho_\text{CB}\,k_\text{rise}\,\sigma_\text{Ca}(x_\mathrm{post}) - k_\text{decay}[\mathrm{Ca}]$$
+### Synaptic CB1 Receptor Activation $^2$
+$$\tau_{\mathrm{CB1}}\frac{dA_{\mathrm{CB1}}}{dt} = k_{\mathrm{rise},p}\,\sigma_{\mathrm{CB1}}(x_\mathrm{post}) - k_\mathrm{decay}A_{\mathrm{CB1}}$$
 
-$$k_\text{rise} = \begin{cases} k_\text{rise}^\text{CBD} & \text{CBD on} \\ k_\text{rise}^\text{no CBD} & \text{CBD off} \end{cases} \qquad k_\text{decay} = \begin{cases} k_\text{decay}^\text{CBD} & \text{CBD on} \\ k_\text{decay}^\text{no CBD} & \text{CBD off} \end{cases}$$
+The dimensionless activation state $A_{\mathrm{CB1}}$ (`cb1_act`) drives plasticity. The rise rate $k_{\mathrm{rise},p}$ depends on the presynaptic population $p$ (excitatory or inhibitory) and the CBD setting. The decay rate depends on the CBD setting and is shared across populations.
 
-Lumped eCB→Ca signal: a single equation standing in for postsynaptic eCB release and presynaptic CB1R-driven Ca. The rise rate is scaled by $\rho_\text{CB}$, the CB receptor prevalence of the presynaptic population, and is lower with CBD because CBD blocks CB1R. The decay rate is FAAH degradation of eCB, and is lower with CBD because CBD inhibits FAAH. CBD is fixed for a run, so it only selects which pair of rates is used. The no-CBD rates are 1, since $\tau_\mathrm{Ca}$ already sets the timescale. $[\mathrm{Ca}]$ is bounded by $\text{rise}/\text{decay}$, since $\sigma_\text{Ca} \in [0,1]$.
+### Postsynaptic Voltage-to-Activation Drive $^2$
+$$\sigma_\mathrm{CB1}(x_\mathrm{post}) = \frac{1}{1 + e^{-(x_\mathrm{post} + \theta_\sigma) / k_\sigma}}$$
 
-### Postsynaptic Voltage-to-Calcium Mapping $^2$
-$$\sigma_\text{Ca}(x_\mathrm{post}) = \frac{1}{1 + e^{-(x_\mathrm{post} + \theta_\sigma) / k_\sigma}}$$
-
-Maps postsynaptic voltage to a unitless concentration of calcium between 0 and 1.
+Maps postsynaptic voltage to a dimensionless activation drive between 0 and 1.
 
 ### Synaptic Voltage Scaling $^2$
 $$\tilde{x} = \frac{x}{\sigma_1}\,\mathrm{mV}$$
@@ -172,7 +172,7 @@ $$\frac{du}{dt} = \alpha_u T(x_\mathrm{pre}) (1 - u) - \beta_u u$$
 ### Current from Neuron i (pre) to Neuron j (post) $^2$
 $$I_{\mathrm{syn}}(i,j) = -G^{i,j}\_sW_{\mathrm{pre}}u(\tilde{x}_\mathrm{post}-E_{\mathrm{syn}})$$
 
-$G^{i,j}_s$ is $G_\text{intra}$ for synapses within a population and $G_\text{inter}$ for synapses between populations. $\alpha_u$, $\beta_u$, and $E_\text{syn}$ take the excitatory or inhibitory values according to the presynaptic population.
+$G^{i,j}_s$ is set per presynaptic→postsynaptic pair: $G_{E\to E}$, $G_{E\to I}$, $G_{I\to I}$, or $G_{I\to E}$. $\alpha_u$, $\beta_u$, and $E_\text{syn}$ take the excitatory or inhibitory values according to the presynaptic population.
 
 $^2$ In these equations, $x$ refers to $V^\*$ if the neuron in question is inhibitory
 
@@ -195,8 +195,10 @@ $$I_\mathrm{syn,tot} = \sum_{i \to j} I_\mathrm{syn}(i,j)$$
 | $\beta_{\text{inh}}$ | $0.18(\mathrm{ms})^{-1}$ | Inh. decay rate |
 | $E_{\text{inh}}$ | $-80\mathrm{mV}$ | Inh. reversal potential |
 | | | |
-| $G_{\text{intra}}$ | $0.5\mu\mathrm{S}$ | Intrapopulation synapse strength (swept over $[0.5,\,2]\mu\mathrm{S}$) |
-| $G_{\text{inter}}$ | $1\mu\mathrm{S}$ | Interpopulation synapse strength (swept over $[1,\,4]\mu\mathrm{S}$) |
+| $G_{E\to E}$ | $0.5\mu\mathrm{S}$ | E→E synapse strength (`G_E_TO_E`; swept over $[0.5,\,2]\mu\mathrm{S}$) |
+| $G_{E\to I}$ | $1\mu\mathrm{S}$ | E→I synapse strength (`G_E_TO_I`; swept over $[1,\,4]\mu\mathrm{S}$) |
+| $G_{I\to I}$ | $0.5\mu\mathrm{S}$ | I→I synapse strength (`G_I_TO_I`) |
+| $G_{I\to E}$ | $1\mu\mathrm{S}$ | I→E synapse strength (`G_I_TO_E`) |
 
 ## Plasticity Parameters
 | Parameter | Value | Description |
@@ -207,18 +209,16 @@ $$I_\mathrm{syn,tot} = \sum_{i \to j} I_\mathrm{syn}(i,j)$$
 | $A_{\text{LTD}}$ | $0.5$ | LTD amplitude |
 | $A_{\text{LTP}}$ | $2$ | LTP amplitude |
 | $\tau_W$ | $5\mathrm{s}$ | Presynaptic weight time constant |
-| $\tau_{\text{Ca}}$ | $200\mathrm{ms}$ | Postsynaptic calcium time constant |
-| $\theta_\sigma$ | $0.8$ | Voltage-to-calcium sigmoid shift (`CA_SIGMOID_SHIFT`) |
-| $k_\sigma$ | $0.2$ | Voltage-to-calcium sigmoid slope (`CA_SIGMOID_SLOPE`) |
-| CBD on | $0$ | Selects the CBD or no-CBD Ca rates (`CBD_ON`) |
-| $k_\text{rise}^\text{no CBD}$ | $1$ | Ca rise rate without CBD (`CA_RISE_NO_CBD`) |
-| $k_\text{rise}^\text{CBD}$ | $1 \times 0.5$ | Ca rise rate with CBD; CBD blocks CB1R (`CA_RISE_CBD`) |
-| $k_\text{decay}^\text{no CBD}$ | $1$ | Ca decay rate without CBD (`CA_DECAY_NO_CBD`) |
-| $k_\text{decay}^\text{CBD}$ | $1 \times 1$ | Ca decay rate with CBD; CBD inhibits FAAH $^3$ (`CA_DECAY_CBD`) |
-| $\rho_\text{CB,exc}$ | $1$ | CB receptor prevalence on excitatory presynaptic terminals |
-| $\rho_\text{CB,inh}$ | $1$ | CB receptor prevalence on inhibitory presynaptic terminals |
-
-$^3$ In our model, dendritic calcium loss is a direct proxy for degradation of eCB by FAAH
+| $\tau_{\mathrm{CB1}}$ | $200\mathrm{ms}$ | CB1 activation time constant |
+| $\theta_\sigma$ | $0.8$ | Voltage-to-activation sigmoid shift (`CB1_ACT_SIGMOID_SHIFT`) |
+| $k_\sigma$ | $0.2$ | Voltage-to-activation sigmoid slope (`CB1_ACT_SIGMOID_SLOPE`) |
+| CBD on | $0$ | Selects the CBD or no-CBD activation rates (`CBD_ON`) |
+| $k_{\mathrm{rise,exc}}^\mathrm{no\,CBD}$ | $1$ | Excitatory rise rate without CBD (`CB1_ACT_RISE_EXC_NO_CBD`) |
+| $k_{\mathrm{rise,exc}}^\mathrm{CBD}$ | $0.5$ | Excitatory rise rate with CBD (`CB1_ACT_RISE_EXC_CBD`) |
+| $k_{\mathrm{rise,inh}}^\mathrm{no\,CBD}$ | $1$ | Inhibitory rise rate without CBD (`CB1_ACT_RISE_INH_NO_CBD`) |
+| $k_{\mathrm{rise,inh}}^\mathrm{CBD}$ | $0.5$ | Inhibitory rise rate with CBD (`CB1_ACT_RISE_INH_CBD`) |
+| $k_\text{decay}^\text{no CBD}$ | $1$ | CB1 activation decay rate without CBD (`CB1_ACT_DECAY_NO_CBD`) |
+| $k_\text{decay}^\text{CBD}$ | $1 \times 1$ | CB1 activation decay rate with CBD; CBD inhibits FAAH (`CB1_ACT_DECAY_CBD`) |
 
 ## Sources
 - Cui, Y., Ilya Prokin, Xu, H., Delord, B., Genet, S., Laurent Venance, & Berry, H. (2016). Endocannabinoid dynamics gate spike-timing dependent depression and potentiation. ELife, 5. https://doi.org/10.7554/elife.13185

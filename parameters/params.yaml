@@ -49,8 +49,8 @@ IPOP_REFRACTORY_CONDITION: "x >= 0"
 SYN_VT: "2*mV"
 SYN_KP: "5*mV"
 SYN_TMAX: "1*mmolar"
-G_INTRA: "0.5*uS"
-G_INTER: "1*uS"
+G_E_TO_E: "0.5*uS"
+G_E_TO_I: "1*uS"
 PCT_CONNECT: 1
 
 # Excitatory (Pop 1)
@@ -59,6 +59,9 @@ SYN_BETA_EXC: "0.19/msecond"
 SYN_E_EXC: "0*mV"
 
 # Inhibitory (Pop 2)
+G_I_TO_I: "0.5*uS"
+G_I_TO_E: "1*uS"
+PICROTOXIN_FACTOR: 1  # identity scaling
 SYN_ALPHA_INH: "5/(mmolar*msecond)"
 SYN_BETA_INH: "0.18/msecond"
 SYN_E_INH: "-80*mV"
@@ -70,24 +73,23 @@ THETA_LTP_START: 0.75
 A_LTD: 0.5
 A_LTP: 2
 TAU_WPRE: "5*second"
-TAU_CA: "200*msecond"
-
-PICROTOXIN_FACTOR: 1
-CBD_ON: 0  # 0 = no CBD, 1 = CBD; picks which Ca rates below are used
-CA_RISE_NO_CBD: 1
-CA_RISE_CBD: "1 * 0.5"  # baseline × CB1R factor (CBD blocks CB1R)
-CA_DECAY_NO_CBD: 1
-CA_DECAY_CBD: "1 * 1"  # baseline × FAAH factor (CBD inhibits FAAH)
-
-# -- CB receptor prevalence ---
-EXC_CB_PREVALENCE : 1
-INH_CB_PREVALENCE : 1
+TAU_CB1_ACT: "200*msecond"
+CBD_ON: 0  # 0 = no CBD, 1 = CBD
+# CB1 activation rise rates by presynaptic population
+CB1_ACT_RISE_EXC_NO_CBD: 1
+CB1_ACT_RISE_EXC_CBD: 0.5
+CB1_ACT_RISE_INH_NO_CBD: 1
+CB1_ACT_RISE_INH_CBD: 0.5
+CB1_ACT_DECAY_NO_CBD: 1
+CB1_ACT_DECAY_CBD: "1 * 1"  # baseline × FAAH factor (CBD inhibits FAAH)
 
 # --- Timed array schedules ---
 BASE_EXCITE_VALS: [-2.5] #[-4.5, -2.5, -2.5, -4.5, -4.5]
 COUPLING_VALS: [0.2] #[0, 0, 0.2, 0.2, 0]
-G_INTER_VALS: "[1] * uS"
-G_INTRA_VALS: "[0.5] * uS"
+G_E_TO_I_VALS: "[1] * uS"
+G_E_TO_E_VALS: "[0.5] * uS"
+G_I_TO_E_VALS: "[1] * uS"
+G_I_TO_I_VALS: "[0.5] * uS"
 
 # --- Timed array time steps ---
 BASE_EXCITE_DT: "20*second"
@@ -95,11 +97,11 @@ COUPLING_DT: "20*second"
 G_INTER_DT: "20*second"
 G_INTRA_DT: "20*second"
 
-# --- Z-bar, Ca sigmoid ---
+# --- Z-bar and CB1 activation sigmoid ---
 IPOP_Z_BAR_SCALE: 0.15
 IPOP_Z_BAR_OFFSET: 6
-CA_SIGMOID_SHIFT: 0.8
-CA_SIGMOID_SLOPE: 0.2
+CB1_ACT_SIGMOID_SHIFT: 0.8
+CB1_ACT_SIGMOID_SLOPE: 0.2
 
 NOISE_INIT_OFFSET: 1.5
 

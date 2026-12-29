@@ -5,7 +5,7 @@
     cb_on: false
     low_res: true
     sweep_params:                                 # order = plot order: x, y, facet row, facet col
-      - {key: G_INTRA, unit: uS, min: 0.5, max: 2.0, steps: 4, label: "$G_{intra}$ (µS)"}
+      - {key: G_E_TO_E, unit: uS, min: 0.5, max: 2.0, steps: 4, label: "$G_{E→E}$ (µS)"}
       - ...
 
 The config is returned as a plain dict, the same shape as the YAML, with

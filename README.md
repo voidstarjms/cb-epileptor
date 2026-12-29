@@ -86,14 +86,13 @@ All keys in `run.REQUIRED_PARAMS` must be present.
 ## Configuration
 
 `params.yaml` is a flat YAML where most values are Brian2 quantity strings
-(e.g. `SIM_DURATION: "120*second"`, `G_INTER: "1*uS"`). The loader resolves
+(e.g. `SIM_DURATION: "120*second"`, `G_E_TO_I: "1*uS"`). The loader resolves
 them at load time, so any valid Brian2 expression is accepted.
 
-The four `*_VALS` arrays (`X_NAUGHT_VALS`, `COUPLING_VALS`, `G_INTER_VALS`,
-`G_INTRA_VALS`) are present for time-varying schedules, but the model
-equations currently read the corresponding scalar constants
-(`HR_X_NAUGHT`, `COUPLING_STRENGTH`, `G_INTER`, `G_INTRA`); the sweep
-overrides both for safety.
+Synaptic conductances are named presynaptic→postsynaptic: `G_E_TO_E`,
+`G_E_TO_I`, `G_I_TO_I`, and `G_I_TO_E`. Each also requires a `*_VALS` schedule for
+`--timed-array`. `G_INTRA_DT` and `G_INTER_DT` set the schedule intervals for
+both presynaptic populations.
 
 ## Output
 

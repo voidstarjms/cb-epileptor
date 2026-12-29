@@ -17,5 +17,5 @@ low_res: true          # record traces at 1 ms instead of every sim step
 sweep_params:
   - {key: COUPLING_STRENGTH, unit: "1",  min: 0.0,  max: 0.1,  steps: 4, label: "Coupling strength $C_E$"}
   - {key: EPOP_BASE_EXCITE,  unit: "1",  min: -4.5, max: -2.5, steps: 4, label: "Excitability $x_0$"}
-  - {key: G_INTRA,           unit: "uS", min: 0.5,  max: 2.0,  steps: 4, label: "$G_{intra}$ (µS)"}
-  - {key: G_INTER,           unit: "uS", min: 1.0,  max: 4.0,  steps: 4, label: "$G_{inter}$ (µS)"}
+  - {key: G_E_TO_E,          unit: "uS", min: 0.5,  max: 2.0,  steps: 4, label: "$G_{E→E}$ (µS)"}
+  - {key: G_E_TO_I,          unit: "uS", min: 1.0,  max: 4.0,  steps: 4, label: "$G_{E→I}$ (µS)"}
