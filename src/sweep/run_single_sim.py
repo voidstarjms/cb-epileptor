@@ -9,7 +9,11 @@ build_table.py derives them from the raw files, so they can be recomputed later.
 Output (same layout as older full-output pickles, minus the synaptic current traces):
     {'metadata': {..., job_id, cb_on, low_res, seed},
      'params':   the job's params dict,
-     'results':  {t, x1, x2, spikes_n1: {t, i}, spikes_n2: {t, i}}}
+     'results':  {t, x1, x2, spikes_n1: {t, i}, spikes_n2: {t, i},
+                  and with cb_on, S<pre>_<post>_{wpre, u, cb1_act, plasticity}:
+                  each a time trace averaged over that group's synapses, then
+                  averaged into SYNAPSE_BIN_S bins and stored as float32,
+                  with syn_t (start time of each bin, seconds, float64)}}
 
 Where it goes:
     - Under Condor: $_CONDOR_SCRATCH_DIR/output_<job_id>.pkl. Condor copies it to
@@ -23,13 +27,36 @@ import sys
 import tempfile
 import types
 
+import numpy as np
 from brian2 import prefs, seed, second
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import data_processing
 from model import run_sim
 from param_loader import load_params
 
 RAW_RESULT_KEYS = ('t', 'x1', 'x2', 'spikes_n1', 'spikes_n2')
+# Synapse traces (mean over each group's synapses); only present when cb_on.
+SYNAPSE_RESULT_KEYS = tuple(f'{group}_{var}'
+                            for group in ('S1_1', 'S1_2', 'S2_1', 'S2_2')
+                            for var in ('wpre', 'u', 'cb1_act', 'plasticity'))
+# Synapse traces are saved as bin means (so their overall mean is unchanged) to keep
+# files small: cb1_act (tau 200 ms) and Wpre (tau 5 s) change much slower than this.
+SYNAPSE_BIN_S = 0.01
+
+
+def bin_means(t: np.ndarray, traces: dict, bin_s: float) -> tuple:
+    """Shrink each trace to one value per bin_s-second bin: its bin mean, as float32.
+
+    Bins come from data_processing.bin_data (time-based, starting at t[0]; the last
+    bin may be shorter), which repeats each bin's mean across the bin; this keeps
+    one sample per bin. Returns (bin start times in float64, {key: binned float32 trace}).
+    """
+    t = np.asarray(t, dtype=float)
+    _, first = np.unique(data_processing.bin_indices(t, bin_s), return_index=True)  # first sample of each bin
+    binned = {key: data_processing.bin_data(t, trace, bin_s)[first].astype(np.float32)
+              for key, trace in traces.items()}
+    return t[first], binned
 
 
 def job_settings(params: dict, params_path: str) -> dict:
@@ -56,10 +83,16 @@ def simulate(params: dict, settings: dict) -> dict:
 
 def raw_output(sim_data: dict, settings: dict) -> dict:
     """Keep only what metrics need, and record how the job was run."""
+    results = sim_data['results']
+    synapse = {}
+    traces = {key: results[key] for key in SYNAPSE_RESULT_KEYS if key in results}
+    if traces:
+        syn_t, synapse = bin_means(results['t'], traces, SYNAPSE_BIN_S)
+        synapse['syn_t'] = syn_t
     return {
         'metadata': {**sim_data['metadata'], **settings},
         'params': sim_data['params'],
-        'results': {key: sim_data['results'][key] for key in RAW_RESULT_KEYS},
+        'results': {**{key: results[key] for key in RAW_RESULT_KEYS}, **synapse},
     }
 
 

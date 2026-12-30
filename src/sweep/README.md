@@ -51,7 +51,9 @@ the base params. Refuses an existing run name unless `--overwrite` is passed, an
 
 ## run_single_sim.py
 One Condor job: simulates one job YAML and saves
-`{'metadata', 'params', 'results': {t, x1, x2, spikes_n1, spikes_n2}}`. No metrics.
+`{'metadata', 'params', 'results': {t, x1, x2, spikes_n1, spikes_n2}}`, plus with `cb_on` the
+synapse traces `S<pre>_<post>_{wpre, u, cb1_act, plasticity}` (each averaged over that group's
+synapses, then into 10 ms bins, as float32) and their bin start times `syn_t` (float64). No metrics.
 To test a job by hand:
 ```
 python run_single_sim.py --params ../../data/<sweep>/jobs/param_1.yaml --out-dir /tmp/test_run [--debug-plot]
@@ -65,7 +67,9 @@ python build_table.py ../../data/<sweep> [--config PATH] [--out PATH]
 Reads every `runs/<job_id>.pkl`, computes metrics with
 `synch_metrics.summarize_run`, and writes `results.csv`: one row per job with the swept
 values (in the config's units), seed, cb_on, and chi / KOP r / firing rate /
-median frequency / ISI CV for each population.
+median frequency / ISI CV for each population. Runs saved with synapse traces also get
+the mean of each `S<pre>_<post>_{wpre, u, cb1_act, plasticity}` over the recorded window
+(plot all four groups at once with `--metric allsyn_wpre` etc.).
 
 ## plot_sweep.py
 ```

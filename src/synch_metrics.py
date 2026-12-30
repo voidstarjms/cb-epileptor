@@ -167,6 +167,8 @@ def summarize_run(results: dict, num_cells: int, duration: float, t_start: float
     Returns:
         dict with chi, KOP r (full-run mean), mean firing rate, median peak
         frequency and ISI CV, each suffixed _exc (x1/spikes_n1) or _inh (x2/spikes_n2).
+        If results holds synapse traces (S1_1_wpre etc., cb_on runs), also the mean
+        over the recorded window of each S<pre>_<post>_{wpre, u, cb1_act, plasticity}.
     """
     fs = sample_rate(results['t'])
     summary = {}
@@ -180,11 +182,13 @@ def summarize_run(results: dict, num_cells: int, duration: float, t_start: float
         summary[f'rate_{pop}_hz'] = mean_firing_rate(idx, times, num_cells, duration)
         summary[f'median_freq_{pop}_hz'] = median_frequency(x, fs)
         summary[f'isi_cv_{pop}'] = isi_cv(idx, times)
+    # Synapse traces exist only for cb_on runs saved with them; older runs and
+    # cb_on=False runs just get no synapse columns.
     for syn_grp in ('S1_1', 'S1_2', 'S2_1', 'S2_2'):
-        summary[f'{syn_grp}_wpre'] = results[f'{syn_grp}_wpre']
-        summary[f'{syn_grp}_u'] = results[f'{syn_grp}_u']
-        summary[f'{syn_grp}_Ca'] = results[f'{syn_grp}_Ca']
-        summary[f'{syn_grp}_plasticity'] = results[f'{syn_grp}_plasticity']
+        for var in ('wpre', 'u', 'cb1_act', 'plasticity'):
+            key = f'{syn_grp}_{var}'
+            if key in results:
+                summary[key] = float(np.mean(results[key]))
     return summary
 
 

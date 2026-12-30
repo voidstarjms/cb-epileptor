@@ -38,6 +38,12 @@ def create_spike_matrix_histo(params_dict: Dict, spike_data: Dict, num_cells: in
 
     return spike_matrix
 
+def bin_indices(t: np.ndarray, bin_width: float) -> np.ndarray:
+    """Which bin each sample falls in: 0 for the first bin_width seconds from t[0], then 1, ..."""
+    t = np.asarray(t, dtype=float)
+    return np.floor((t - t[0]) / bin_width).astype(int)
+
+
 def bin_data(t: np.ndarray, data: np.ndarray, bin_width: float) -> np.ndarray:
     """Replace each sample with the mean of its time bin.
 
@@ -54,11 +60,8 @@ def bin_data(t: np.ndarray, data: np.ndarray, bin_width: float) -> np.ndarray:
     Returns:
         np.ndarray: Same length as data; every sample holds its bin's mean.
     """
-    t = np.asarray(t)
     data = np.asarray(data, dtype=float)
-
-    # Which bin each sample falls in: 0 for the first bin_width seconds, then 1, ...
-    bin_index = np.floor((t - t[0]) / bin_width).astype(int)
+    bin_index = bin_indices(t, bin_width)
 
     # Sum and count of the samples in each bin, then each bin's mean.
     bin_sums = np.bincount(bin_index, weights=data)
