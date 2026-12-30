@@ -6,6 +6,7 @@
     low_res: true
     sweep_params:                                 # order = plot order: x, y, facet row, facet col
       - {key: G_E_TO_E, unit: uS, min: 0.5, max: 2.0, steps: 4, label: "$G_{E→E}$ (µS)"}
+      - {key: CB1_ACT_RISE_EXC_NO_CBD, also: [CB1_ACT_RISE_INH_NO_CBD], ...}  # 'also' keys get the same value
       - ...
 
 The config is returned as a plain dict, the same shape as the YAML, with
@@ -50,7 +51,8 @@ def validate_sweep_params(config: dict) -> None:
     """
     with open(config['base_params']) as f:
         base = yaml.safe_load(f)
-    missing = [p['key'] for p in config['sweep_params'] if p['key'] not in base]
+    keys = [k for p in config['sweep_params'] for k in [p['key']] + p.get('also', [])]
+    missing = [k for k in keys if k not in base]
     if missing:
         raise ValueError(f"not keys in {config['base_params']}: {missing}")
 

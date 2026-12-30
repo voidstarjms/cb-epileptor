@@ -56,7 +56,9 @@ def job_grid(config: dict) -> List[Tuple[str, Dict[str, str], int]]:
             # forms a dict of the values being swept over
             # grid_point is purely a tuple of values
             # add back the key and unit to the value
-            swept_values[sweep_param['key']] = format_value(value, sweep_param['unit'])
+            # 'also' keys are tied to this one: they get the same value
+            for key in [sweep_param['key']] + sweep_param.get('also', []):
+                swept_values[key] = format_value(value, sweep_param['unit'])
 
         # One job per realization at this grid point; realization k uses SEED = k.
         for seed in range(1, config['realizations'] + 1):

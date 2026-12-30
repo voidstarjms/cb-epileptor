@@ -34,6 +34,9 @@ METRIC_LABELS = {
     'median_freq_exc_hz': 'Median frequency, E pop (Hz)',
     'median_freq_inh_hz': 'Median frequency, I pop (Hz)',
     'isi_cv_exc': 'ISI CV (E pop)', 'isi_cv_inh': 'ISI CV (I pop)',
+    'r_total': 'KOP r, E + I', 'rate_total': 'Firing rate, E + I (Hz)',
+    'synch': 'KOP r × firing rate, E + I',
+    'synch_exc': 'KOP r × firing rate (E pop)', 'synch_inh': 'KOP r × firing rate (I pop)',
 }
 
 
