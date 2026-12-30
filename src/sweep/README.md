@@ -30,7 +30,8 @@ The input you write. Lists the swept parameters (`sweep_params`) and run-wide se
 
 - `sweep_params`: 1 to 4 entries of `{key, unit, min, max, steps, label}`. `key` must exist in
   the base params file; `unit` is a Brian unit expression (`uS`, or `1` if unitless).
-  Values are `np.linspace(min, max, steps)`. Their order is plot order: x, y, then
+  Values are `np.linspace(min, max, steps)`. An optional `also: [KEY, ...]` sets those
+  keys to the same value (e.g. tie exc and inh rise rates); only `key` appears in the table and plots. Their order is plot order: x, y, then
   panel row and panel column.
 - `base_params`: params file every job starts from (relative to the config file).
 - `realizations`: jobs per grid point. Realization k uses `SEED = k` at every grid point.
