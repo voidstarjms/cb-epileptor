@@ -35,7 +35,7 @@ METRIC_LABELS = {
     'median_freq_inh_hz': 'Median frequency, I pop (Hz)',
     'isi_cv_exc': 'ISI CV (E pop)', 'isi_cv_inh': 'ISI CV (I pop)',
     'r_total': 'KOP r, E + I', 'rate_total': 'Firing rate, E + I (Hz)',
-    'synch': 'KOP r × firing rate, E + I',
+    'synch': 'Synch E + synch I',
     'synch_exc': 'KOP r × firing rate (E pop)', 'synch_inh': 'KOP r × firing rate (I pop)',
     'S1_1_wpre': r'E$\rightarrow$E Synaptic Weight',
     'S1_2_wpre': r'E$\rightarrow$I Synaptic Weight',
@@ -45,10 +45,10 @@ METRIC_LABELS = {
     'S1_2_u': r'E$\rightarrow$I Open Synaptic Channels',
     'S2_1_u': r'I$\rightarrow$E Open Synaptic Channels',
     'S2_2_u': r'I$\rightarrow$I Open Synaptic Channels',
-    'S1_1_Ca': r'E$\rightarrow$E CB1R Activation',
-    'S1_2_Ca': r'E$\rightarrow$I CB1R Activation',
-    'S2_1_Ca': r'I$\rightarrow$E CB1R Activation',
-    'S2_2_Ca': r'I$\rightarrow$I CB1R Activation',
+    'S1_1_cb1_act': r'E$\rightarrow$E CB1R Activation',
+    'S1_2_cb1_act': r'E$\rightarrow$I CB1R Activation',
+    'S2_1_cb1_act': r'I$\rightarrow$E CB1R Activation',
+    'S2_2_cb1_act': r'I$\rightarrow$I CB1R Activation',
     'S1_1_plasticity': r'E$\rightarrow$E Target Plasticity',
     'S1_2_plasticity': r'E$\rightarrow$I Target Plasticity',
     'S2_1_plasticity': r'I$\rightarrow$E Target Plasticity',
@@ -156,11 +156,27 @@ def plot_metric(table, config, metric, out_dir, vmin, vmax):
     print(f"  {metric}: jobs per grid point min {stats['count'].min()}, max {stats['count'].max()}")
 
 
+SYNAPSE_GROUPS = ('S1_1', 'S1_2', 'S2_1', 'S2_2')
+
+
+def expand_metrics(metrics: List[str]) -> List[str]:
+    """Replace each allsyn_<var> (e.g. allsyn_wpre, allsyn_cb1_act) with one metric per synapse group."""
+    expanded = []
+    for metric in metrics:
+        if metric.startswith('allsyn_'):
+            var = metric[len('allsyn_'):]
+            expanded.extend(f'{group}_{var}' for group in SYNAPSE_GROUPS)
+        else:
+            expanded.append(metric)
+    return expanded
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description='Plot sweep heatmaps from results.csv.')
     parser.add_argument('table', help='results.csv from build_table.py')
     parser.add_argument('--metric', nargs='+', default=['r_exc', 'r_inh'],
-                        help='Column(s) to plot (default: r_exc r_inh)')
+                        help='Column(s) to plot (default: r_exc r_inh). allsyn_<var> '
+                             '(wpre, u, cb1_act, plasticity) plots that variable for all 4 synapse groups')
     parser.add_argument('--vmin', type=float, help='Colour scale minimum for mean plots')
     parser.add_argument('--vmax', type=float, help='Colour scale maximum for mean plots')
     parser.add_argument('--config', help='sweep_config.yaml (default: next to the table)')
@@ -173,14 +189,7 @@ def main(argv=None):
 
     table = pd.read_csv(args.table)
     out_dir = args.out_dir or os.path.join(table_dir, 'figures')
-    # Add all-synapse-group metrics to metric list
-    for i in range(len(args.metric)):
-        if 'allsyn' in args.metric[i]:
-            metric_suffix = args.metric[i].split('_')[1]
-            del args.metric[i]
-            for j in ['S1_1', 'S1_2', 'S2_1', 'S2_2']:
-                args.metric.append(f'{j}_{metric_suffix}')
-    for metric in args.metric:
+    for metric in expand_metrics(args.metric):
         plot_metric(table, config, metric, out_dir, args.vmin, args.vmax)
 
 
